@@ -27,17 +27,17 @@ dependencies = [
     "pypdf>=4.0",
     "matplotlib",
     "plotly",
+    # core.build_core() registers this package's processes via
+    # viva_superpowers.core_compose (register_package_processes) and composes
+    # imported cores. It is core simulator machinery, not workspace tooling:
+    # library consumers (inflect-sim-core, simulation-core) install viva-biogears
+    # lean and call build_core(), so viva-superpowers must resolve in core. It is a
+    # version RANGE (not an exact pin), so it never makes a consumer unresolvable
+    # the way the exact workbench pin did; that is why only the workbench is an extra.
+    "viva-superpowers>=0.24",
 ]
 
 [project.optional-dependencies]
-# The framework. core.build_core() composes cores with viva_superpowers.core_compose
-# and the workspace tooling (CLI, dashboard) builds on it. Kept OUT of the core
-# dependencies so `import viva_biogears` and the simulator work with only the lean
-# compute/viz deps above — downstream consumers (inflect-sim-core, simulation-core)
-# pin this package by commit and import it without the framework. build_core()
-# raises a clear error if called without this extra. 0.24 is the oldest tested here;
-# 0.26 (what inflect-sim-core resolves) and 0.28 provide it unchanged.
-workspace = ["viva-superpowers>=0.24"]
 # The web-based workspace dashboard (`vivarium-workbench serve`, scripts/serve.sh).
 # An extra, not a core dependency, so a project that uses viva-biogears as a library
 # can bring its own workbench: an exact pin here made such a project unresolvable
@@ -45,7 +45,7 @@ workspace = ["viva-superpowers>=0.24"]
 # needs viva-basic-processes, which is not on PyPI, so an unpinned requirement
 # resolved to 0.3.92 anyway, without saying so.
 workbench = ["vivarium-workbench==0.3.92"]
-dev = ["viva-biogears[workspace,workbench]", "pytest>=7.4"]
+dev = ["viva-biogears[workbench]", "pytest>=7.4"]
 # The real engine: pybiogears, built against a BioGears 8.2.0 install
 # (CMAKE_PREFIX_PATH=<install> uv pip install '.[engine]'), at the commit this
 # repo is tested with.

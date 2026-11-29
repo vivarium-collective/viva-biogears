@@ -7,27 +7,18 @@ calling this build_core.
 """
 from process_bigraph import allocate_core
 
-# viva_superpowers (the framework) is only needed to BUILD a composed core.
-# Import it lazily inside build_core() so `import viva_biogears` — and the
-# composite specs that `from ..core import build_core` at module load — work
-# with just the lean simulator dependencies installed. The framework comes in
-# through the `workspace` extra; without it, build_core() raises a clear error.
-_WORKSPACE_EXTRA_HINT = (
-    "viva_biogears.core.build_core() needs the viva-superpowers framework, "
-    "which is not installed. Install the workspace extra: "
-    "`pip install 'viva-biogears[workspace]'`."
+# viva_superpowers.core_compose is core simulator machinery: build_core() uses it
+# to register this package's processes (register_package_processes) and compose
+# imported cores. Library consumers (e.g. inflect-sim-core) install viva-biogears
+# lean and call build_core(), so viva-superpowers is a CORE dependency, not an
+# extra. Only the heavy workbench/study tooling lives behind extras.
+from viva_superpowers.core_compose import (
+    compose_import_cores,  # noqa: F401
+    register_package_processes,
 )
 
 
 def build_core(core=None):
-    try:
-        from viva_superpowers.core_compose import (
-            compose_import_cores,  # noqa: F401
-            register_package_processes,
-        )
-    except ImportError as exc:  # framework (workspace extra) not installed
-        raise ImportError(_WORKSPACE_EXTRA_HINT) from exc
-
     core = core if core is not None else allocate_core()
     # 1) Compose imported repos' cores. Standard pbg-* imports
     #    auto-discover via allocate_core once installed; list any import
