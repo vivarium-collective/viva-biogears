@@ -25,14 +25,14 @@ It is equilibrated under that hourly intake. Without intake it slowly dehydrates
 
 The untreated severe infection of McDaniel et al. 2019 at 44 h: `StandardMale@0s`, a
 severe Skin infection (MIC 16 mg/L) from t = 0 and BioGears' InfectionModerate water and
-meal schedule, run by `workspace/studies/mcdaniel-2019-sepsis/run.py severe` (the
+meal schedule, run by `mcdaniel-2019-sepsis/run.py severe` in [viva-biogears-studies](https://github.com/vivarium-collective/viva-biogears-studies) (the
 `biogears_sepsis` modules at 60 s updates) and saved at 44 h. Engine time inside the state
 is 158399.999994 s (BioGears' clock runs a few µs behind after hours).
 
 The paper started every treatment from states saved during its untreated severe infection ("All treatment
 scenarios were conducted using virtual patient states generated from the nominal BioGears
 severe infection action"); the `mcdaniel-2019-treatment` and `mcdaniel-2019-refresh`
-studies start from it, as does `run.py` when it has no severe checkpoint of its own.
+studies start from it, as does that `run.py` when it has no severe checkpoint of its own.
 `biogears_sepsis(state_file="StandardMale@severe-infection-44h.xml", treatment=...)` keeps
 the protocol on engine time, so a 44 h challenge starts on the first update.
 

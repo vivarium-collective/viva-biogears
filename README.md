@@ -19,10 +19,7 @@ Besides vital signs, hemorrhage and fluids, it exposes BioGears' whole circuits 
   - circuit additions: resistance paths added to the cardiovascular circuit with their compartment links (`viva_biogears.modules.additions`);
   - user documentation with five tutorials executed on the real engine (`documentation/`, `make docs`);
   - sepsis: the `infection`, `nutrition` and `treatment` modules, McDaniel et al. 2019's treatment protocols (`viva_biogears.protocols`, run by `TreatmentController`) and `biogears_sepsis`;
-  - workbench studies (`workspace/`), each with pre-registered pytest criteria and figures (`viva_biogears/visualizations/`), authored and piloted but not yet run through the workbench:
-    - investigation `biogears-hemorrhage`, three hemorrhage studies: `hemorrhage-severity-sweep`, `fluid-resuscitation`, `patient-cohort` (10 min runs);
-    - investigation `biogears-timestep`: `timestep-hemorrhage` and `timestep-sepsis` compare BioGears' 0.02, 0.04 and 0.08 s steps for accuracy and speed (piloted; `workspace/experiments/timestep-pilot-2026-11-16`);
-    - investigation `mcdaniel-2019`, replicating McDaniel et al. 2019: `mcdaniel-2019-sepsis` (Figs 4–7), `mcdaniel-2019-treatment` (Figs 9–10), `mcdaniel-2019-refresh` (Figs 11–13). The progression arms are 48 h runs (about 8 h of wall time each); the treatment arms start, as in the paper, from the severe infection's state saved at 44 h (`viva_biogears/states/StandardMale@severe-infection-44h.xml`) and run 8–20 h. `mcdaniel-2019-sepsis/run.py` runs all of them outside the workbench (see its README).
+  - workbench studies (hemorrhage, time step, and the McDaniel et al. 2019 sepsis replication), each with pre-registered pytest criteria, live in [viva-biogears-studies](https://github.com/vivarium-collective/viva-biogears-studies), which pins this package. The figures they draw (`viva_biogears/visualizations/`) and the severe infection's state saved at 44 h (`viva_biogears/states/StandardMale@severe-infection-44h.xml`) stay here.
 
 ## Requirements
 
@@ -71,7 +68,7 @@ BioGearsModularProcess({"modules": ["vitals"], "conditions": {"ChronicAnemia": {
 ```
 
 - **Stabilization.** A patient file describes a person (sex, age, weight, height, body fat, resting baselines). BioGears stabilizes it the first time it is used: it builds the body and runs it at rest until it settles. The result is cached in `~/.cache/viva-biogears/states` (`$VIVA_BIOGEARS_CACHE_DIR` overrides it), so later runs load it in about 0.2 s.
-- **Cost.** About 40 s, or 70 s with a condition (`workspace/experiments/stabilization-2026-11-03`).
+- **Cost.** About 40 s, or 70 s with a condition ([`experiments/stabilization-2026-11-03`](https://github.com/vivarium-collective/viva-biogears-studies/tree/main/workspace/experiments/stabilization-2026-11-03)).
 - **Cache key.** It covers the patient file's bytes, the conditions and the BioGears install.
 - **Conditions** are BioGears' chronic conditions, applied during stabilization: `ChronicAnemia`, `ChronicHeartFailure`, `ChronicVentricularSystolicDysfunction`, `ChronicObstructivePulmonaryDisease`, `ChronicPericardialEffusion`, `ChronicRenalStenosis`, `Dehydration`, `ImpairedAlveolarExchange`, `LobarPneumonia`, `Starvation`.
   - Fields follow `PatientConditions.xsd`. A value is a number or `"<value> <unit>"` (`{"Starvation": {"TimeSinceMeal": "72 hr"}}`).
@@ -117,7 +114,7 @@ The same can be done from the command line: `python -m viva_biogears.states Stan
 - **What raises.**
   - An active action the process can't address: a bleed in another compartment, an infusion of another compound, another tube type.
   - An airway device the process doesn't control.
-- **BioGears bugs.** pybiogears works around four BioGears 8.2.0 save/load bugs: a segfault saving with equipment requests, ventilator states that didn't reload, blood lost reset on load, and NaN thermal parts. See `workspace/experiments/save-states-2026-11-03`.
+- **BioGears bugs.** pybiogears works around four BioGears 8.2.0 save/load bugs: a segfault saving with equipment requests, ventilator states that didn't reload, blood lost reset on load, and NaN thermal parts. See [`experiments/save-states-2026-11-03`](https://github.com/vivarium-collective/viva-biogears-studies/tree/main/workspace/experiments/save-states-2026-11-03).
 
 ### Circuit additions
 
@@ -134,7 +131,7 @@ The same can be done from the command line: `python -m viva_biogears.states Stan
 - **When it fails.** A bad addition raises when the process is built.
 - **Where the edited state goes.** It is written once to `~/.cache/viva-biogears/additions/`.
 
-See `workspace/experiments/additions-2026-11-03`.
+See [`experiments/additions-2026-11-03`](https://github.com/vivarium-collective/viva-biogears-studies/tree/main/workspace/experiments/additions-2026-11-03).
 
 ## Documentation
 
@@ -186,7 +183,7 @@ A time-stepped bridge to one BioGears engine:
 - **Config.**
   - `state_file`: a name in `<runtime>/states`, or an absolute path.
   - `runtime_dir`.
-  - `time_step_s`: BioGears' solver step (default 0.02 s, the step BioGears is validated at; must be under 0.1 s). Every process and the hemorrhage and sepsis composites take it. Larger steps run faster but drift (lactate breaks at 0.04 s and above), and at 0.08 s BioGears itself crashes about 6.5 minutes into a 200 mL/min bleed: see the `biogears-timestep` studies.
+  - `time_step_s`: BioGears' solver step (default 0.02 s, the step BioGears is validated at; must be under 0.1 s). Every process and the hemorrhage and sepsis composites take it. Larger steps run faster but drift (lactate breaks at 0.04 s and above), and at 0.08 s BioGears itself crashes about 6.5 minutes into a 200 mL/min bleed: see the `biogears-timestep` studies in [viva-biogears-studies](https://github.com/vivarium-collective/viva-biogears-studies).
   - `hemorrhage_compartment`: one of the 18 with a BioGears bleed path, e.g. `RightLeg` or `Aorta`.
   - `iv_compound`: a BioGears compound, e.g. `Saline`, `Blood_ONegative` or `RingersLactate`.
   - `iv_bag_volume_L`.
@@ -250,7 +247,7 @@ Each module's docstring in `viva_biogears/modules/` gives the details.
 
 Lymph return in BioGears is a passive resistor from the lymph pool into the vena cava, so it falls as venous pressure rises: 200 mL/min of saline lowers it from 3.2 to 0.4 mL/min within 5 minutes while formation rises, and from the equilibrated state it reverses within 10 minutes (about −1 mL/min): the return path has no valve, so fluid flows from the vena cava back into the pool. Read CVP with it. `StandardMale@0s` is not at fluid steady state (the lymph pool relaxes with τ ≈ 91 min), so lymph studies should start from the shipped `StandardMale@equilibrated.xml` (5 h at rest with hourly water; `viva_biogears/states/README.md`), the default for `biogears_lymph`. A relative `state_file` is looked up in `<runtime>/states`, then in the package's `states/`.
 
-**What was measured** to choose these: `workspace/experiments/circuits-probe-2026-11-03`.
+**What was measured** to choose these: [`experiments/circuits-probe-2026-11-03`](https://github.com/vivarium-collective/viva-biogears-studies/tree/main/workspace/experiments/circuits-probe-2026-11-03).
 
 ## License
 
