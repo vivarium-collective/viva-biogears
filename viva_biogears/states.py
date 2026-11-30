@@ -45,13 +45,16 @@ from typing import Sequence
 TIME_DECIMALS = 6
 #: A requested time within this fraction of a step of a step boundary is on it.
 STEP_DECIMALS = 6
-#: How far (in steps) the clock may read off its step grid: its own drift is far smaller.
-OFF_GRID_STEPS = 0.01
+#: How far (in steps) the clock may read off its step grid. Its own drift grows with the run
+#: and crosses 0.01 steps at 150 h of 0.02 s steps (75 h of 0.01 s), 0.1 at 687 h (344 h of
+#: 0.01 s); a state between two of its step's boundaries is much further (60.02 s at 0.04 s).
+OFF_GRID_STEPS = 0.1
 
 
 def engine_step(engine) -> int:
     """The engine's step. Its clock is a floating-point sum of its steps and reads off the
-    step's exact time, by 1.3e-5 s at 48 h of 0.02 s steps: far less than half a step.
+    step's exact time, by 1.3e-5 s (0.0007 steps) at 48 h of 0.02 s steps, 0.013 steps at
+    168 h: a small fraction of a step, even over a week.
 
     Steps count from time 0, so the clock must be on its step's grid. A state saved between
     two of this step's boundaries (at 60.02 s, then loaded with 0.04 s steps) is not, and

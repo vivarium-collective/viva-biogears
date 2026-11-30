@@ -260,6 +260,26 @@ def test_a_saver_counts_a_time_reached_when_the_clock_runs_behind(tmp_path, hour
     assert [p.name for p in saver.saved] == [name] and saver.pending == []
 
 
+def test_a_week_long_clock_is_on_its_step_grid():
+    """The summed clock is 0.013 steps off its grid at 168 h of 0.02 s steps. Falsifies a
+    bound the drift crosses (0.01 steps, from 150 h): a long run then raised mid-run, and a
+    checkpoint saved past it could not be loaded, blaming a step that divides its time."""
+    from viva_biogears.states import engine_step
+
+    assert engine_step(_Clock(summed_clock(168 * 3600.0))) == round(168 * 3600.0 / 0.02)
+
+
+def test_a_clock_between_two_step_boundaries_is_refused():
+    """Falsifies a bound wide enough to place a state on the wrong step: 60.02 s is half a
+    step off the 0.04 s grid."""
+    from viva_biogears.states import engine_step
+
+    clock = _Clock(60.02)
+    clock.time_step_s = 0.04
+    with pytest.raises(ValueError, match="not on its 0.04 s step grid"):
+        engine_step(clock)
+
+
 def test_a_saver_never_steps_the_engine_when_the_clock_reads_long(tmp_path):
     """The real engine, its clock reading 2 µs long as at "40 h". Falsifies the saver handing
     save_states its clock reading, which falls on the next step: save_states would advance
