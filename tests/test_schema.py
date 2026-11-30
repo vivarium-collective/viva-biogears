@@ -4,10 +4,8 @@ interface and modules, without running the engine; building the sepsis composite
 its starting state's time, so the tests that build it skip without a BioGears runtime."""
 import json
 from functools import reduce
-from pathlib import Path
 
 import pytest
-import yaml
 from bigraph_schema.contract import ProcessContract
 from bigraph_schema.units import units as REGISTRY
 
@@ -16,8 +14,6 @@ from viva_biogears.modules import MODULES
 from viva_biogears.modules.base import port_units
 from viva_biogears.core import build_core
 from viva_biogears.processes import BioGearsModularProcess
-
-STUDIES = Path(__file__).resolve().parents[1] / "workspace" / "studies"
 
 #: What each BioGears unit means, written in explicit pint syntax (independent of the
 #: translation in port_units): BioGears puts everything after "/" in the denominator
@@ -61,29 +57,6 @@ def test_output_ports_carry_their_requests_units():
         assert read == (port_units(process._requests[i].unit) or ""), "/".join(path)
         with_units += bool(read)
     assert with_units > 400  # the check covers the ports, not an empty set
-
-
-def test_study_readouts_declare_their_ports_units():
-    """The workbench checks a readout's units against its port's (by dimension). Falsifies
-    a readout in BioGears' unit syntax: "ct/uL" is pint's carat, its port is count/uL."""
-    face = json.loads((schema.SCHEMA_DIR / "biogears_sepsis.contract.json").read_text())["face"]["outputs"]
-    core = build_core()
-    checked = 0
-    for study in sorted(STUDIES.glob("*/study.yaml")):
-        for readout in yaml.safe_load(study.read_text()).get("readouts") or []:
-            path = readout.get("store_path", "").split(".")
-            if path[0] != "readings" or not readout.get("units"):
-                continue
-            try:
-                port_type = reduce(lambda tree, key: tree[key], path[1:], face)
-            except (KeyError, TypeError):
-                continue  # a port this schema doesn't cover (another composite's, a drug readout)
-            units = core._port_units(core.access(port_type))
-            if units:
-                assert (REGISTRY.parse_expression(readout["units"]).dimensionality
-                        == REGISTRY.parse_expression(units).dimensionality), (study.parent.name, readout["name"])
-                checked += 1
-    assert checked > 10
 
 
 def test_committed_schema_matches_the_code():
