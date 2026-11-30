@@ -6,8 +6,14 @@ processes, and composites — so a downstream importer gets everything by
 calling this build_core.
 """
 from process_bigraph import allocate_core
+
+# viva_superpowers.core_compose is core simulator machinery: build_core() uses it
+# to register this package's processes (register_package_processes) and compose
+# imported cores. Library consumers (e.g. inflect-sim-core) install viva-biogears
+# lean and call build_core(), so viva-superpowers is a CORE dependency, not an
+# extra. Only the heavy workbench/study tooling lives behind extras.
 from viva_superpowers.core_compose import (
-    compose_import_cores,
+    compose_import_cores,  # noqa: F401
     register_package_processes,
 )
 

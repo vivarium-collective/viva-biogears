@@ -2,6 +2,8 @@
 
 A [process-bigraph](https://github.com/vivarium-collective/process-bigraph) wrapper that drives the **real** [BioGears](https://github.com/BioGearsEngine/core) physiology engine (8.2.0). BioGears runs as a time-stepped `Process`: interventions are input ports, vital signs are output ports, and simulations are ordinary `process_bigraph.Composite` documents. Nothing is reimplemented or mocked: every number comes from BioGears' C++ engine through [pybiogears](https://github.com/vivarium-collective/pybiogears).
 
+viva-biogears is the general-purpose mechanism for running BioGears from process-bigraph. [inflect-sim-core](https://github.com/INFLECT-Praenora/inflect-sim-core), the INFLECT (ARPA-H CIRCLE) simulation-core, builds its BioGears composites on it.
+
 Besides vital signs, hemorrhage and fluids, it exposes BioGears' whole circuits and its tissue-fluid model (endothelial leak, oncotic pressure, albumin and an active lymph system).
 
 ## Status
@@ -40,11 +42,14 @@ Clone viva-biogears next to pybiogears:
 git clone https://github.com/vivarium-collective/viva-biogears.git
 cd viva-biogears
 uv venv --python 3.12 .venv && source .venv/bin/activate
-uv pip install -e '.[dev]'
-CMAKE_PREFIX_PATH=~/biogears-8.2.0-install uv pip install ../pybiogears
+CMAKE_PREFIX_PATH=~/biogears-8.2.0-install uv pip install '.[dev,engine]'   # engine: pybiogears at the pinned commit; not -e (see below)
 export BIOGEARS_RUNTIME=~/biogears-8.2.0-install/share/biogears/runtime
-python -m pytest -q        # ~5 min, real engine
+python -m pytest -q        # ~15 min, real engine
 ```
+
+Install without `-e` to run the tests: `tests/test_compose_image.py` skips its engine tests unless viva-biogears is discoverable the way it is in the compose-api image, and process-bigraph finds classes through installed distributions, which list no editable package. Reinstall after editing the code (or use `-e` while editing and a regular install to run that file).
+
+`dev` includes the `workbench` extra (the web dashboard). To use viva-biogears from another project, depend on `viva-biogears`, plus `viva-biogears[engine]` for the real engine: the workbench isn't a core dependency, so that project keeps its own workbench version.
 
 ### Finding BioGears
 
@@ -89,7 +94,7 @@ biogears_sepsis(patient_table="my_patients.csv", patient="Avery", treatment="ant
 - **Conversion.** pybiogears runs BioGears' own converters (`pybiogears.generate_data`, the conversion behind `bg-cli GENERATE data`). A value they can't convert (`"forty yr"`) raises, instead of being left out of the file as BioGears' converter does. Generated files are cached under `<cache>/tables`, keyed by the CSV's bytes, so an edited CSV is converted again and a patient removed from it is gone.
 - **Patients.** `patient` is a patient's `Name` in the table. The generated patient is checked, stabilized and cached like a `patient_file`. `patient_table` and `patient` go together and replace `patient_file` and `state_file`. `viva_biogears.tables.patients_from_table(csv)` lists a table's patients.
 - **Substances.** `substance_table` is a Substances.csv, or a folder with Substances.csv and/or Compounds.csv. The engine runs on a copy of the runtime (`<cache>/tables/runtime-*`, links plus the generated files) whose `substances/` also holds them, because BioGears loads every file there at start. The new names can then be infused (`iv_compound`, the treatment schedule) and read. A generated file named like a shipped one replaces it.
-- **Requires** pybiogears with `generate_data` and `check_patient` (its `main` branch from 2026-11-21). An older pybiogears raises `BioGearsNotFoundError` asking for a reinstall.
+- **Requires** pybiogears with `generate_data` and `check_patient`: the `engine` extra pins one (01db2ef, pybiogears' `main` of 2026-11-21). An older pybiogears raises `BioGearsNotFoundError` asking for a reinstall.
 
 ### Saved states and branching
 
