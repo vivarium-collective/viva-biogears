@@ -90,12 +90,13 @@ jobs:
             run /experiment/experiment.pbg -o /experiment/output -n 10
           python3 docker/check_results.py exp/output
 
-      - name: Core version and no dashboard in the image
+      - name: Core version, no dashboard, and python3's shared library in the image
         run: |
           IMG="${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.tag }}"
           docker run --rm --entrypoint sh "$IMG" -c \
             'py=$(dpkg-query -W -f="\${Version}" python3.12) && lib=$(dpkg-query -W -f="\${Version}" libpython3.12t64) \
-             && echo "python3.12 $py, libpython3.12t64 $lib" && test "$py" = "$lib"'
+             && echo "python3.12 $py, libpython3.12t64 $lib" && test "$py" = "$lib" \
+             && test -e /usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0'
           docker run -i --rm --entrypoint /opt/venv/bin/python "$IMG" - <<'PY'
           import importlib.metadata as md
           assert md.version("process-bigraph") == "1.11.1", md.version("process-bigraph")

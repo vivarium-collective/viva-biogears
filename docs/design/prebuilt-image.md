@@ -53,8 +53,9 @@ BioGears was built against:
    then build pybiogears against it. pybiogears CI (PR #4 on pybiogears) already does exactly this on
    ubuntu-24.04: cold build plus full suite took 16 min.
 2. **runtime**: copy `/opt/biogears` and a venv holding pybiogears + viva-biogears (installed at the pinned commits).
-   It also installs python3's shared library (`libpython3.12t64`) in python3's own apt step, so the two versions
-   always match, for images layered on this one whose wheels link it (libroadrunner in inflect-sim-core's image).
+   It also installs python3's shared library (`libpython3.12t64`, the same version as python3.12 by its package
+   dependencies) for images layered on this one whose wheels link it (libroadrunner in inflect-sim-core's image), so
+   they neither pin a Python version Ubuntu's update pockets later drop nor upgrade this image's interpreter.
 
 Pins are build args, never `main`: `PYBIOGEARS_SHA` and `VIVA_BIOGEARS_SHA` (both from this repo's
 `pyproject.toml`; a mismatched pair makes BioGears return NaN silently, per inflect-sim-core's README). The BioGears
