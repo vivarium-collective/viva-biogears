@@ -11,6 +11,10 @@
 # summary. A manual run (workflow_dispatch, any branch) pushes {sha-<short>,sha-<commit>} only: that is how vivarium-workbench's
 # "Commit changes and build" builds a workstream branch's commit, then finds the image by its full-commit tag and checks
 # the image's org.opencontainers.image.revision label against the commit before registering it on compose-api.
+# Every pushed image gets signed build provenance (actions/attest: SLSA provenance, signed through Sigstore and kept by
+# GitHub's attestations API). compose-api takes a version of this environment from someone who is not an administrator
+# only when that provenance verifies for this repository, this workflow and the commit the label names (compose-api's
+# docs/plan-environment-versions.md, "User versions").
 name: Compose image
 
 on:
@@ -36,6 +40,8 @@ concurrency:
 permissions:
   contents: read
   packages: write
+  id-token: write      # the OIDC token Sigstore issues the attestation's signing certificate for
+  attestations: write  # to keep the attestation in GitHub's attestations API
 
 jobs:
   build-test-push:
@@ -185,6 +191,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push and record the digest
+        id: push
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
@@ -201,3 +208,12 @@ jobs:
             echo "Register by digest: \`$digest\`"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=image digest::$digest"
+          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"  # sha256:<hex>, what the attestation's subject is
+
+      # Its name without a tag and its digest: the subject compose-api checks the provenance against.
+      - name: Attest the image's build provenance
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.pin.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
