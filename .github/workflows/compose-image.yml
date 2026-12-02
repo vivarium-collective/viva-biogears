@@ -4,7 +4,8 @@
 # Builds docker/compose.Dockerfile (linux/amd64), then checks it before pushing:
 #   0. the vendored runner is compose-api's file at the pinned release tag;
 #   1. docker, as a non-root user: a short real biogears_hemorrhage document through the entrypoint, results checked;
-#   2. the image has process-bigraph 1.11.1 (what compose-api's composed environments run) and no vivarium_workbench;
+#   2. the image has process-bigraph 1.11.1 (what compose-api's composed environments run) and no vivarium_workbench,
+#      and python3's shared library (libpython3.12t64) at its interpreter's version, for images layered on this one;
 #   3. apptainer, as a non-root user, the compose-api job command (--compat --workdir --bind /experiment);
 #   4. apptainer, a job stopped with SIGTERM keeps the rows it reached.
 # On main it pushes ghcr.io/<owner>/viva-biogears-compose:{sha-<short>,latest} and prints the digest in the job summary.
@@ -89,9 +90,13 @@ jobs:
             run /experiment/experiment.pbg -o /experiment/output -n 10
           python3 docker/check_results.py exp/output
 
-      - name: Core version and no dashboard in the image
+      - name: Core version, no dashboard, and python3's shared library in the image
         run: |
           IMG="${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.tag }}"
+          docker run --rm --entrypoint sh "$IMG" -c \
+            'py=$(dpkg-query -W -f="\${Version}" python3.12) && lib=$(dpkg-query -W -f="\${Version}" libpython3.12t64) \
+             && echo "python3.12 $py, libpython3.12t64 $lib" && test "$py" = "$lib" \
+             && test -e /usr/lib/x86_64-linux-gnu/libpython3.12.so.1.0'
           docker run -i --rm --entrypoint /opt/venv/bin/python "$IMG" - <<'PY'
           import importlib.metadata as md
           assert md.version("process-bigraph") == "1.11.1", md.version("process-bigraph")
