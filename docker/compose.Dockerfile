@@ -37,8 +37,12 @@ ARG VIVA_BIOGEARS_SHA=unknown
 LABEL org.opencontainers.image.source="https://github.com/vivarium-collective/viva-biogears" \
       org.opencontainers.image.revision="${VIVA_BIOGEARS_SHA}" \
       io.github.vivarium-collective.pybiogears="${PYBIOGEARS_SHA}"
+# libpython3.12t64 (the shared libpython3.12.so.1.0) is for images layered on this one: wheels such as libroadrunner's
+# link it, and it must be the same version as python3's interpreter. Installed here, in python3's own apt step, the
+# two always match; a layer installing it later must pin python3's version, which Ubuntu's archive drops once it
+# publishes a newer one (inflect-sim-core's compose image, found building it).
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      python3 libxerces-c3.2t64 libstdc++6 \
+      python3 libpython3.12t64 libxerces-c3.2t64 libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /opt/biogears /opt/biogears
 COPY --from=build /opt/venv /opt/venv
