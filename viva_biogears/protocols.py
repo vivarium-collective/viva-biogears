@@ -6,7 +6,7 @@ of ``iv_compound`` = Saline) and the vasopressor rate
 (``treatment/vasopressor_rate_ug_per_min``, norepinephrine), plus static ``treatment``
 schedule events (the antibiotic). It is evaluated once per update from the readings
 (systolic and mean arterial pressure, mean urine output) and keeps its own small state,
-``state``, which ``run.py`` saves with each checkpoint so a resumed run continues it.
+``state``, which the studies repo's ``run.py`` saves with each checkpoint so a resumed run continues it.
 ``viva_biogears.processes.controllers.TreatmentController`` wraps it as a Step.
 
 The protocols (paper, Methods; the paper leaves bolus rates, the norepinephrine

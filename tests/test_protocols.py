@@ -82,7 +82,7 @@ def test_refresh_experimental_stops_all_but_maintenance_at_goals():
 
 
 def test_state_round_trip_continues_the_protocol():
-    """run.py saves ``state`` with each checkpoint; a protocol rebuilt from it continues."""
+    """the studies repo's run.py saves ``state`` with each checkpoint; a protocol rebuilt from it continues."""
     a = TreatmentProtocol("refresh_control")
     drive(a, 47.2)
     b = TreatmentProtocol("refresh_control", state=a.state)
