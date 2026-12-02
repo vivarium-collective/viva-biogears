@@ -11,7 +11,7 @@ viva-biogears offers instead.
   `feat/multiscale` branch of viva-pulse, which was never merged to its `main`.
 - **Circuit modifiers.** Pulse can scale circuit values with multipliers. BioGears has no
   counterpart, so none is provided here (see
-  `workspace/experiments/circuits-probe-2026-11-03/README.md`).
+  [`experiments/circuits-probe-2026-11-03`](https://github.com/vivarium-collective/viva-biogears-studies/tree/main/workspace/experiments/circuits-probe-2026-11-03)).
 
 viva-biogears has no hepatic module, no multiscale liver block, no COPASI or eQuilibrator
 dependency and no modifiers. None of it has been tested against BioGears.

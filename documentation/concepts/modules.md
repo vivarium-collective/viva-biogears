@@ -99,4 +99,4 @@ challenge is the run's first update.
   Volumes and hemodynamics barely change at 0.04 or 0.08 s, but lactate drifts (about 10
   and 26 mM after 6 h of infection, against 1.5 mM at 0.02 s), and during a hemorrhage
   BioGears aborts with heap corruption at large steps (0.08 s: about 6.5 minutes into a
-  200 mL/min bleed). The `biogears-timestep` studies measure this.
+  200 mL/min bleed). The `biogears-timestep` studies in [viva-biogears-studies](https://github.com/vivarium-collective/viva-biogears-studies) measure this.
