@@ -8,7 +8,14 @@
 #      and python3's shared library (libpython3.12t64) at its interpreter's version, for images layered on this one;
 #   3. apptainer, as a non-root user, the compose-api job command (--compat --workdir --bind /experiment);
 #   4. apptainer, a job stopped with SIGTERM keeps the rows it reached.
-# On main it pushes ghcr.io/<owner>/viva-biogears-compose:{sha-<short>,latest} and prints the digest in the job summary.
+# On main it pushes ghcr.io/<owner>/viva-biogears-compose:{sha-<short>,sha-<commit>,latest} and prints the digest in the job
+# summary. A manual run (workflow_dispatch, any branch) pushes {sha-<short>,sha-<commit>} only: that is how vivarium-workbench's
+# "Commit changes and build" builds a workstream branch's commit, then finds the image by its full-commit tag and checks
+# the image's org.opencontainers.image.revision label against the commit before registering it on compose-api.
+# Every pushed image gets signed build provenance (actions/attest: SLSA provenance, signed through Sigstore and kept by
+# GitHub's attestations API). compose-api takes a version of this environment from someone who is not an administrator
+# only when that provenance verifies for this repository, this workflow and the commit the label names (compose-api's
+# docs/plan-environment-versions.md, "User versions").
 name: Compose image
 
 on:
@@ -34,6 +41,8 @@ concurrency:
 permissions:
   contents: read
   packages: write
+  id-token: write      # the OIDC token Sigstore issues the attestation's signing certificate for
+  attestations: write  # to keep the attestation in GitHub's attestations API
 
 jobs:
   build-test-push:
@@ -59,6 +68,7 @@ jobs:
             echo "pybiogears=$sha"
             echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/viva-biogears-compose"
             echo "tag=sha-${GITHUB_SHA::7}"
+            echo "commit_tag=sha-${GITHUB_SHA}"
           } >> "$GITHUB_OUTPUT"
 
       - name: The vendored runner is compose-api's release file
@@ -74,8 +84,18 @@ jobs:
           docker build -f docker/compose.Dockerfile \
             --build-arg PYBIOGEARS_SHA="${{ steps.pin.outputs.pybiogears }}" \
             --build-arg VIVA_BIOGEARS_SHA="$GITHUB_SHA" \
-            -t "${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.tag }}" .
+            -t "${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.tag }}" \
+            -t "${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.commit_tag }}" .
           docker image ls "${{ steps.pin.outputs.name }}"
+
+      # The image names the commit it was built from (compose.Dockerfile's LABEL, from VIVA_BIOGEARS_SHA). Clients find an
+      # image by its sha-<commit> tag, which can be moved, and trust it only when this label, inside the digest, agrees.
+      - name: The image names its commit
+        run: |
+          IMG="${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.commit_tag }}"
+          rev=$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMG")
+          test "$rev" = "$GITHUB_SHA" || { echo "revision label is '$rev', not $GITHUB_SHA"; exit 1; }
+          echo "org.opencontainers.image.revision = $rev"
 
       - name: Job command in docker, as a non-root user
         run: |
@@ -168,7 +188,7 @@ jobs:
           rm -f image.sif
 
       - name: Log in to GHCR
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -176,16 +196,29 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push and record the digest
-        if: github.ref == 'refs/heads/main'
+        id: push
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           IMG="${{ steps.pin.outputs.name }}"
-          docker tag "$IMG:${{ steps.pin.outputs.tag }}" "$IMG:latest"
           docker push "$IMG:${{ steps.pin.outputs.tag }}"
-          docker push "$IMG:latest"
+          docker push "$IMG:${{ steps.pin.outputs.commit_tag }}"
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            docker tag "$IMG:${{ steps.pin.outputs.tag }}" "$IMG:latest"
+            docker push "$IMG:latest"
+          fi
           digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMG:${{ steps.pin.outputs.tag }}")
           {
             echo "### viva-biogears-compose image"
             echo "Register by digest: \`$digest\`"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice title=image digest::$digest"
+          echo "digest=${digest#*@}" >> "$GITHUB_OUTPUT"  # sha256:<hex>, what the attestation's subject is
+
+      # Its name without a tag and its digest: the subject compose-api checks the provenance against.
+      - name: Attest the image's build provenance
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.pin.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
