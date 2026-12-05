@@ -12,6 +12,9 @@ on:
   push:
     branches: [main]
   pull_request:
+    # ready_for_review is added so the draft-skip below (jobs.test.if) still
+    # lets this gate run the moment a draft PR is marked ready for review.
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       force_rebuild:
@@ -39,6 +42,11 @@ env:
 
 jobs:
   test:
+    # Don't spend a full real-engine build+suite on work-in-progress draft PRs.
+    # The guard keeps push/schedule/workflow_dispatch running (their
+    # github.event.pull_request is null), and ready_for_review (above) fires the
+    # gate when the draft is marked ready, before merge.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -146,8 +154,13 @@ jobs:
           key: ${{ steps.plan.outputs.key }}
 
       # The README's own command (testpaths selects tests/), so CI guards it too.
+      # -n auto --dist loadscope: the suite is dominated by the real-engine run
+      # (~35-45 min serially). Each test builds its own core/engine and uses
+      # tmp_path(_factory), and xdist runs workers in SEPARATE processes, so
+      # parallel BioGears engines stay isolated. loadscope keeps a whole module
+      # on one worker, so module-scoped fixtures build once per worker.
       - name: Run the tests
-        run: .venv/bin/python -m pytest -rA --color=yes --junitxml=pytest-results.xml
+        run: .venv/bin/python -m pytest -rA --color=yes --junitxml=pytest-results.xml -n auto --dist loadscope
 
       # A skipped engine test proves nothing about the engine, so skips fail the
       # run. Allowed: the template test that skips when no composite-state
