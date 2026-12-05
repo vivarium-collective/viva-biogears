@@ -45,7 +45,7 @@ dependencies = [
 # needs viva-basic-processes, which is not on PyPI, so an unpinned requirement
 # resolved to 0.3.92 anyway, without saying so.
 workbench = ["vivarium-workbench==0.3.92"]
-dev = ["viva-biogears[workbench]", "pytest>=7.4"]
+dev = ["viva-biogears[workbench]", "pytest>=7.4", "pytest-xdist>=3.5"]
 # The real engine: pybiogears, built against a BioGears 8.2.0 install
 # (CMAKE_PREFIX_PATH=<install> uv pip install '.[engine]'), at the commit this
 # repo is tested with.

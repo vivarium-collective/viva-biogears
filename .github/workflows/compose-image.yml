@@ -21,6 +21,9 @@ name: Compose image
 on:
   workflow_dispatch:
   pull_request:
+    # ready_for_review is added so the draft-skip below (job if:) still lets this
+    # gate run the moment a draft PR is marked ready for review.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - docker/**
       - .github/workflows/compose-image.yml
@@ -46,10 +49,17 @@ permissions:
 
 jobs:
   build-test-push:
+    # Don't build + run the image's docker/apptainer contract on work-in-progress
+    # draft PRs. push/workflow_dispatch keep running (their
+    # github.event.pull_request is null); ready_for_review (above) fires the gate
+    # when the draft is marked ready, before merge.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-24.04  # not -latest (now 26.04): apptainer 1.3.6 needs libfuse3-3, which 26.04 does not have
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
+
+      - uses: docker/setup-buildx-action@v3
 
       - name: Pins and image name
         id: pin
@@ -81,7 +91,19 @@ jobs:
 
       - name: Build (linux/amd64)
         run: |
-          docker build -f docker/compose.Dockerfile \
+          # The expensive layer is the BioGears-from-source compile in the build
+          # stage (~10 min); it only changes when the pybiogears pin changes. Cache
+          # layers in the GitHub Actions cache (type=gha) so a PR restores that
+          # layer from main instead of recompiling. --load keeps the image in the
+          # local docker daemon, so the docker/apptainer checks and the push below
+          # work exactly as before. Read the cache always; write it only on main —
+          # PRs can't populate main's cache scope, and per-PR cache entries churn.
+          cache_to=""
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            cache_to="--cache-to type=gha,mode=max"
+          fi
+          docker buildx build --load -f docker/compose.Dockerfile \
+            --cache-from type=gha $cache_to \
             --build-arg PYBIOGEARS_SHA="${{ steps.pin.outputs.pybiogears }}" \
             --build-arg VIVA_BIOGEARS_SHA="$GITHUB_SHA" \
             -t "${{ steps.pin.outputs.name }}:${{ steps.pin.outputs.tag }}" \
